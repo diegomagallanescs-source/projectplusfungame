@@ -1,0 +1,1742 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Project+ PK0-005 — Scenario Commander</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@400;500;700&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0a0e17;
+  --surface: #121926;
+  --surface2: #1a2332;
+  --border: #2a3a4e;
+  --accent: #00e5a0;
+  --accent2: #00b8ff;
+  --accent3: #ff6b6b;
+  --accent4: #ffd93d;
+  --text: #e8edf5;
+  --text-dim: #7a8ba7;
+  --correct: #00e5a0;
+  --wrong: #ff6b6b;
+  --gold: #ffd93d;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* Animated background grid */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: 
+    linear-gradient(90deg, rgba(0,229,160,0.03) 1px, transparent 1px),
+    linear-gradient(rgba(0,229,160,0.03) 1px, transparent 1px);
+  background-size: 60px 60px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+body::after {
+  content: '';
+  position: fixed;
+  top: -50%;
+  right: -30%;
+  width: 80vw;
+  height: 80vw;
+  background: radial-gradient(circle, rgba(0,184,255,0.06) 0%, transparent 60%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.app { position: relative; z-index: 1; }
+
+/* HEADER */
+.header {
+  padding: 24px 32px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--border);
+  background: rgba(10,14,23,0.8);
+  backdrop-filter: blur(20px);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+.logo {
+  font-family: 'Syne', sans-serif;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+}
+
+.logo span { color: var(--accent); }
+
+.stats-bar {
+  display: flex;
+  gap: 24px;
+  align-items: center;
+}
+
+.stat {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: 'Space Mono', monospace;
+  font-size: 13px;
+}
+
+.stat-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+}
+
+.stat-icon.xp { background: rgba(0,229,160,0.15); }
+.stat-icon.streak { background: rgba(255,217,61,0.15); }
+.stat-icon.level { background: rgba(0,184,255,0.15); }
+
+/* SCREENS */
+.screen {
+  display: none;
+  animation: fadeIn 0.4s ease;
+}
+.screen.active { display: block; }
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* HOME SCREEN */
+.home {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 48px 24px;
+}
+
+.hero {
+  text-align: center;
+  margin-bottom: 48px;
+}
+
+.hero h1 {
+  font-family: 'Syne', sans-serif;
+  font-size: clamp(32px, 5vw, 52px);
+  font-weight: 800;
+  line-height: 1.1;
+  margin-bottom: 16px;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.hero p {
+  color: var(--text-dim);
+  font-size: 17px;
+  max-width: 520px;
+  margin: 0 auto;
+  line-height: 1.6;
+}
+
+.mode-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 16px;
+  margin-bottom: 40px;
+}
+
+.mode-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 28px 24px;
+  cursor: pointer;
+  transition: all 0.25s ease;
+  position: relative;
+  overflow: hidden;
+}
+
+.mode-card:hover {
+  border-color: var(--accent);
+  transform: translateY(-3px);
+  box-shadow: 0 12px 40px rgba(0,229,160,0.1);
+}
+
+.mode-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+}
+
+.mode-card:nth-child(1)::before { background: linear-gradient(90deg, var(--accent), var(--accent2)); }
+.mode-card:nth-child(2)::before { background: linear-gradient(90deg, var(--accent4), #ff9f43); }
+.mode-card:nth-child(3)::before { background: linear-gradient(90deg, var(--accent3), #ee5a24); }
+
+.mode-emoji { font-size: 32px; margin-bottom: 12px; display: block; }
+
+.mode-card h3 {
+  font-family: 'Syne', sans-serif;
+  font-size: 19px;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+
+.mode-card p {
+  color: var(--text-dim);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.mode-tag {
+  display: inline-block;
+  margin-top: 12px;
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-family: 'Space Mono', monospace;
+  text-transform: uppercase;
+}
+
+.mode-card:nth-child(1) .mode-tag { background: rgba(0,229,160,0.12); color: var(--accent); }
+.mode-card:nth-child(2) .mode-tag { background: rgba(255,217,61,0.12); color: var(--gold); }
+.mode-card:nth-child(3) .mode-tag { background: rgba(255,107,107,0.12); color: var(--accent3); }
+
+/* DOMAIN PICKER */
+.domain-section { margin-top: 32px; }
+.domain-section h2 {
+  font-family: 'Syne', sans-serif;
+  font-size: 20px;
+  margin-bottom: 16px;
+}
+
+.domain-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.domain-chip {
+  padding: 8px 16px;
+  border-radius: 24px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-dim);
+  cursor: pointer;
+  font-size: 13px;
+  transition: all 0.2s;
+  font-family: 'DM Sans', sans-serif;
+}
+
+.domain-chip:hover, .domain-chip.active {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: rgba(0,229,160,0.08);
+}
+
+/* GAME SCREEN */
+.game-container {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 40px 24px;
+}
+
+.progress-track {
+  width: 100%;
+  height: 6px;
+  background: var(--surface2);
+  border-radius: 3px;
+  margin-bottom: 32px;
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent), var(--accent2));
+  border-radius: 3px;
+  transition: width 0.5s ease;
+}
+
+.question-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.q-number {
+  font-family: 'Space Mono', monospace;
+  font-size: 12px;
+  color: var(--accent);
+  text-transform: uppercase;
+  letter-spacing: 2px;
+}
+
+.q-domain {
+  font-size: 12px;
+  color: var(--text-dim);
+  padding: 4px 10px;
+  border-radius: 12px;
+  background: var(--surface2);
+  font-family: 'Space Mono', monospace;
+}
+
+.q-timer {
+  font-family: 'Space Mono', monospace;
+  font-size: 14px;
+  color: var(--accent4);
+}
+
+.scenario-box {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 28px;
+  margin: 20px 0;
+  line-height: 1.7;
+  font-size: 16px;
+  position: relative;
+}
+
+.scenario-box::before {
+  content: 'SCENARIO';
+  position: absolute;
+  top: -10px;
+  left: 20px;
+  background: var(--bg);
+  padding: 0 10px;
+  font-family: 'Space Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 3px;
+  color: var(--accent2);
+}
+
+.scenario-question {
+  margin-top: 20px;
+  font-weight: 700;
+  font-size: 17px;
+  color: var(--text);
+}
+
+.options-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 24px;
+}
+
+.option-btn {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 18px 20px;
+  text-align: left;
+  cursor: pointer;
+  transition: all 0.2s;
+  font-size: 15px;
+  color: var(--text);
+  font-family: 'DM Sans', sans-serif;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  line-height: 1.5;
+}
+
+.option-btn:hover:not(.disabled) {
+  border-color: var(--accent2);
+  background: rgba(0,184,255,0.05);
+}
+
+.option-letter {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Space Mono', monospace;
+  font-size: 13px;
+  font-weight: 700;
+  background: var(--surface2);
+  flex-shrink: 0;
+  transition: all 0.2s;
+}
+
+.option-btn.correct {
+  border-color: var(--correct);
+  background: rgba(0,229,160,0.08);
+}
+.option-btn.correct .option-letter {
+  background: var(--correct);
+  color: var(--bg);
+}
+
+.option-btn.wrong {
+  border-color: var(--wrong);
+  background: rgba(255,107,107,0.08);
+}
+.option-btn.wrong .option-letter {
+  background: var(--wrong);
+  color: var(--bg);
+}
+
+.option-btn.disabled { pointer-events: none; opacity: 0.5; }
+.option-btn.disabled.correct { opacity: 1; }
+.option-btn.disabled.wrong { opacity: 1; }
+
+/* Explanation */
+.explanation-box {
+  margin-top: 20px;
+  padding: 24px;
+  background: var(--surface2);
+  border-radius: 14px;
+  border-left: 3px solid var(--accent);
+  animation: slideUp 0.35s ease;
+  line-height: 1.7;
+  font-size: 14px;
+}
+
+.explanation-box h4 {
+  font-family: 'Syne', sans-serif;
+  margin-bottom: 8px;
+  color: var(--accent);
+  font-size: 15px;
+}
+
+.explanation-box .key-term {
+  display: inline-block;
+  background: rgba(0,229,160,0.1);
+  color: var(--accent);
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-family: 'Space Mono', monospace;
+  font-size: 12px;
+  margin: 2px;
+}
+
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.next-btn {
+  margin-top: 24px;
+  width: 100%;
+  padding: 16px;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  color: var(--bg);
+  border: none;
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 700;
+  font-family: 'DM Sans', sans-serif;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.next-btn:hover { opacity: 0.9; transform: translateY(-1px); }
+
+/* RESULTS SCREEN */
+.results {
+  max-width: 600px;
+  margin: 0 auto;
+  padding: 60px 24px;
+  text-align: center;
+}
+
+.results-circle {
+  width: 180px;
+  height: 180px;
+  border-radius: 50%;
+  margin: 0 auto 32px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+
+.results-circle::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 4px solid var(--surface2);
+}
+
+.results-circle::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 4px solid transparent;
+  border-top-color: var(--accent);
+  border-right-color: var(--accent);
+  animation: spinIn 1s ease forwards;
+}
+
+@keyframes spinIn {
+  from { transform: rotate(-90deg); }
+}
+
+.results-score {
+  font-family: 'Syne', sans-serif;
+  font-size: 48px;
+  font-weight: 800;
+  color: var(--accent);
+}
+
+.results-label {
+  font-size: 13px;
+  color: var(--text-dim);
+  font-family: 'Space Mono', monospace;
+}
+
+.results h2 {
+  font-family: 'Syne', sans-serif;
+  font-size: 28px;
+  margin-bottom: 12px;
+}
+
+.results p {
+  color: var(--text-dim);
+  margin-bottom: 32px;
+  line-height: 1.6;
+}
+
+.results-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-bottom: 32px;
+}
+
+.result-stat {
+  background: var(--surface);
+  border-radius: 12px;
+  padding: 20px 12px;
+  border: 1px solid var(--border);
+}
+
+.result-stat-val {
+  font-family: 'Syne', sans-serif;
+  font-size: 24px;
+  font-weight: 800;
+}
+
+.result-stat-label {
+  font-size: 11px;
+  color: var(--text-dim);
+  margin-top: 4px;
+  font-family: 'Space Mono', monospace;
+}
+
+.weak-areas {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 24px;
+  margin-bottom: 24px;
+  text-align: left;
+}
+
+.weak-areas h3 {
+  font-family: 'Syne', sans-serif;
+  font-size: 16px;
+  margin-bottom: 12px;
+  color: var(--accent3);
+}
+
+.weak-item {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.weak-item:last-child { border: none; }
+
+.btn-row {
+  display: flex;
+  gap: 12px;
+}
+
+.btn-row button {
+  flex: 1;
+  padding: 14px;
+  border-radius: 12px;
+  border: none;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  font-family: 'DM Sans', sans-serif;
+  transition: all 0.2s;
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  color: var(--bg);
+}
+
+.btn-secondary {
+  background: var(--surface);
+  border: 1px solid var(--border) !important;
+  color: var(--text);
+}
+
+/* XP Popup */
+.xp-popup {
+  position: fixed;
+  top: 80px;
+  right: 32px;
+  background: var(--surface);
+  border: 1px solid var(--accent);
+  border-radius: 12px;
+  padding: 14px 20px;
+  font-family: 'Space Mono', monospace;
+  font-size: 14px;
+  color: var(--accent);
+  animation: popIn 0.3s ease, popOut 0.3s ease 1.5s forwards;
+  z-index: 200;
+  box-shadow: 0 8px 32px rgba(0,229,160,0.2);
+}
+
+@keyframes popIn {
+  from { opacity: 0; transform: translateX(20px) scale(0.9); }
+  to { opacity: 1; transform: translateX(0) scale(1); }
+}
+
+@keyframes popOut {
+  to { opacity: 0; transform: translateY(-10px); }
+}
+
+/* Streak animation */
+.streak-fire {
+  display: inline-block;
+  animation: bounce 0.4s ease;
+}
+
+@keyframes bounce {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.3); }
+}
+
+/* Responsive */
+@media (max-width: 600px) {
+  .header { padding: 16px; }
+  .stats-bar { gap: 12px; }
+  .stat { font-size: 11px; }
+  .home { padding: 32px 16px; }
+  .game-container { padding: 24px 16px; }
+  .scenario-box { padding: 20px; font-size: 15px; }
+  .results-stats { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+
+<div class="app">
+  <!-- HEADER -->
+  <div class="header">
+    <div class="logo">Scenario<span>CMD</span></div>
+    <div class="stats-bar">
+      <div class="stat">
+        <div class="stat-icon xp">⚡</div>
+        <span id="totalXP">0 XP</span>
+      </div>
+      <div class="stat">
+        <div class="stat-icon streak" id="streakIcon">🔥</div>
+        <span id="streakCount">0</span>
+      </div>
+      <div class="stat">
+        <div class="stat-icon level">◆</div>
+        <span id="levelDisplay">Lv 1</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- HOME SCREEN -->
+  <div class="screen active" id="homeScreen">
+    <div class="home">
+      <div class="hero">
+        <h1>Project+ Scenario Commander</h1>
+        <p>Master PK0-005 through real scenario-based challenges. Pick a game mode and dominate the exam.</p>
+      </div>
+
+      <div class="mode-grid">
+        <div class="mode-card" onclick="startGame('scenario')">
+          <span class="mode-emoji">🎯</span>
+          <h3>Scenario Blitz</h3>
+          <p>10 scenario questions across all domains. Identify the right methodology, tool, or process for each situation.</p>
+          <span class="mode-tag">Core Mode</span>
+        </div>
+        <div class="mode-card" onclick="startGame('rapid')">
+          <span class="mode-emoji">⚡</span>
+          <h3>Rapid Fire</h3>
+          <p>20-second timer per question. Quick concept identification under pressure — just like the real exam.</p>
+          <span class="mode-tag">Speed Round</span>
+        </div>
+        <div class="mode-card" onclick="startGame('boss')">
+          <span class="mode-emoji">👹</span>
+          <h3>Boss Battle</h3>
+          <p>5 brutally hard multi-layered scenarios. Miss one and it's game over. Only for the prepared.</p>
+          <span class="mode-tag">Hard Mode</span>
+        </div>
+      </div>
+
+      <div class="domain-section">
+        <h2>Focus Area (optional)</h2>
+        <div class="domain-chips">
+          <div class="domain-chip active" data-domain="all" onclick="setDomain(this)">All Domains</div>
+          <div class="domain-chip" data-domain="methodology" onclick="setDomain(this)">Methodologies</div>
+          <div class="domain-chip" data-domain="lifecycle" onclick="setDomain(this)">Life Cycle</div>
+          <div class="domain-chip" data-domain="risk" onclick="setDomain(this)">Risk & Change</div>
+          <div class="domain-chip" data-domain="tools" onclick="setDomain(this)">Tools & Charts</div>
+          <div class="domain-chip" data-domain="governance" onclick="setDomain(this)">IT & Governance</div>
+          <div class="domain-chip" data-domain="team" onclick="setDomain(this)">Team & Resources</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- GAME SCREEN -->
+  <div class="screen" id="gameScreen">
+    <div class="game-container">
+      <div class="progress-track">
+        <div class="progress-fill" id="progressFill" style="width:0%"></div>
+      </div>
+      <div class="question-header">
+        <span class="q-number" id="qNumber">Question 1 of 10</span>
+        <span class="q-domain" id="qDomain">Methodology</span>
+        <span class="q-timer" id="qTimer"></span>
+      </div>
+      <div class="scenario-box" id="scenarioBox">
+        <div id="scenarioText"></div>
+        <div class="scenario-question" id="scenarioQuestion"></div>
+      </div>
+      <div class="options-list" id="optionsList"></div>
+      <div id="explanationArea"></div>
+      <button class="next-btn" id="nextBtn" style="display:none" onclick="nextQuestion()">Next Question →</button>
+    </div>
+  </div>
+
+  <!-- RESULTS SCREEN -->
+  <div class="screen" id="resultsScreen">
+    <div class="results" id="resultsContent"></div>
+  </div>
+</div>
+
+<script>
+// ==================== QUESTION BANK ====================
+const QUESTIONS = [
+  // METHODOLOGY DOMAIN
+  {
+    domain: "methodology",
+    scenario: "Your organization is developing a new mobile banking app. Requirements are unclear and expected to evolve based on customer feedback. The team is small (7 developers), and the business wants to see working features every two weeks.",
+    question: "Which methodology and framework best fits this project?",
+    options: [
+      "Waterfall — gather all requirements upfront, then design, build, test sequentially",
+      "Scrum — use 2-week sprints with a Product Owner prioritizing the backlog",
+      "PRINCE2 — divide into controlled stages with a project board",
+      "Waterfall with phase gates between each stage"
+    ],
+    correct: 1,
+    explanation: "Scrum is ideal here because: requirements are unclear and evolving (Agile handles change), the team is small and cross-functional, and stakeholders want working software every 2 weeks (sprint cadence). Waterfall requires stable, upfront requirements. PRINCE2 is more suited to projects needing heavy governance.",
+    terms: ["Scrum", "Sprint", "Product Owner", "Product Backlog", "Iterative Development"]
+  },
+  {
+    domain: "methodology",
+    scenario: "A government contractor must build a missile guidance system. All specifications are defined in the contract, regulatory compliance documentation is mandatory at every phase, and no changes are permitted once development begins.",
+    question: "Which methodology should the project manager use?",
+    options: [
+      "Agile/Scrum — for rapid iteration",
+      "Kanban — for continuous flow and flexibility",
+      "Waterfall — sequential phases with complete documentation",
+      "Extreme Programming (XP) — for test-driven development"
+    ],
+    correct: 2,
+    explanation: "Waterfall is the correct choice. It's a predictive methodology where all requirements are gathered upfront and are unlikely to change. Each phase (requirements → design → implementation → testing → deployment) completes before the next begins. This sequential, documentation-heavy approach is required in regulated industries like defense and aerospace.",
+    terms: ["Waterfall", "Predictive", "Sequential Phases", "Regulatory Compliance", "Documentation"]
+  },
+  {
+    domain: "methodology",
+    scenario: "A DevOps team is responsible for a SaaS product with 50,000 daily users. They need to deploy code changes multiple times per day without downtime. Recent security audits revealed vulnerabilities being introduced during rapid deployments.",
+    question: "Which approach should be integrated into their pipeline?",
+    options: [
+      "Waterfall — slow down deployments to catch issues",
+      "DevSecOps — integrate security testing into the CI/CD pipeline",
+      "PRINCE2 — add stage gate reviews before every deployment",
+      "Kanban — visualize security tasks on a board"
+    ],
+    correct: 1,
+    explanation: "DevSecOps integrates security into the existing DevOps pipeline using the 'shift-left' approach — addressing security early in development rather than as an afterthought. It adds automated security testing, threat modeling, and continuous monitoring directly into the CI/CD process without slowing down deployments.",
+    terms: ["DevSecOps", "Shift Left", "CI/CD", "Automated Security Testing", "Continuous Monitoring"]
+  },
+  {
+    domain: "methodology",
+    scenario: "A large enterprise with 200+ developers across 15 teams needs to coordinate agile delivery of a complex ERP platform. Individual Scrum teams work well, but cross-team dependencies cause frequent delivery delays.",
+    question: "What framework should be adopted to scale agile across the organization?",
+    options: [
+      "Extreme Programming (XP) — pair programming will solve coordination",
+      "Kanban — WIP limits will fix the bottlenecks",
+      "SAFe (Scaled Agile Framework) — organize teams into Agile Release Trains",
+      "Waterfall — return to sequential delivery for better control"
+    ],
+    correct: 2,
+    explanation: "SAFe is designed specifically for scaling Agile across large organizations. Agile Release Trains (ARTs) are teams of Agile teams (50-125 people) that plan and deliver together in Program Increments (PIs), typically 8-12 weeks. This addresses cross-team dependencies through PI Planning events while maintaining team-level agility.",
+    terms: ["SAFe", "Agile Release Train", "Program Increment", "PI Planning", "Scaled Agile"]
+  },
+  {
+    domain: "methodology",
+    scenario: "A support team manages ongoing website maintenance tasks — bug fixes, content updates, and small feature requests arrive unpredictably throughout the week. There's no fixed iteration length, and the team needs to limit how many tasks are worked on simultaneously to prevent burnout.",
+    question: "Which framework is most appropriate for this team?",
+    options: [
+      "Scrum — use sprints to batch the incoming work",
+      "Kanban — visualize workflow with WIP limits",
+      "Waterfall — plan all maintenance tasks quarterly",
+      "SAFe — organize into release trains"
+    ],
+    correct: 1,
+    explanation: "Kanban is perfect for continuous-flow work with no fixed iterations. The team visualizes tasks on a board (To Do → In Progress → Done), sets WIP limits to prevent overload, and pulls new work as capacity allows. Unlike Scrum, Kanban doesn't require timeboxed sprints — it's flexible and responds to work as it arrives.",
+    terms: ["Kanban", "WIP Limits", "Continuous Flow", "Pull System", "Visual Board"]
+  },
+  {
+    domain: "methodology",
+    scenario: "A four-developer team is building a medical records search feature. They want maximum code quality, so developers work in pairs at each workstation. Before writing any feature code, they write the automated test first. Code is integrated to the main branch multiple times daily.",
+    question: "Which methodology describes these practices?",
+    options: [
+      "Scrum with sprint reviews",
+      "Kanban with explicit policies",
+      "Extreme Programming (XP) — pair programming, TDD, continuous integration",
+      "PRINCE2 with product-based planning"
+    ],
+    correct: 2,
+    explanation: "Extreme Programming (XP) emphasizes technical practices: Pair Programming (two developers, one workstation), Test-Driven Development (write the test before the code), and Continuous Integration (integrate frequently). XP also promotes simple design, collective code ownership, continuous refactoring, and small frequent releases.",
+    terms: ["XP", "Pair Programming", "TDD", "Continuous Integration", "Refactoring"]
+  },
+
+  // RISK & CHANGE DOMAIN
+  {
+    domain: "risk",
+    scenario: "During sprint 5 of a 12-sprint project, a key stakeholder requests adding a reporting dashboard that was not in the original scope. The project manager is concerned this could delay the release and increase costs.",
+    question: "What is the FIRST step the PM should take?",
+    options: [
+      "Immediately reject the request to prevent scope creep",
+      "Add the dashboard to the sprint backlog right away to keep the stakeholder happy",
+      "Create a formal change request and log it in the change control log",
+      "Escalate directly to the Change Control Board"
+    ],
+    correct: 2,
+    explanation: "The change control process starts with creating/receiving a change request and documenting it in the change control log. Then a preliminary review and impact assessment are conducted BEFORE any decision is made. Rejecting without review is premature, implementing without assessment risks scope creep, and escalating to the CCB comes only after the impact assessment is complete.",
+    terms: ["Change Request", "Change Control Log", "Impact Assessment", "Scope Creep", "CCB"]
+  },
+  {
+    domain: "risk",
+    scenario: "Your project depends on a third-party cloud vendor for hosting. Analysis shows a 30% probability that the vendor could experience extended outages during your launch window, which would critically impact your go-live date.",
+    question: "Which NEGATIVE risk response strategy involves setting up a secondary cloud provider as backup?",
+    options: [
+      "Accept — acknowledge the risk and monitor it",
+      "Avoid — cancel the project to eliminate the risk",
+      "Mitigate — reduce probability by setting up a backup provider",
+      "Transfer — shift the risk to the vendor through an SLA"
+    ],
+    correct: 2,
+    explanation: "Setting up a backup provider is MITIGATION — you're proactively reducing the likelihood or impact of the risk. Transfer would be shifting financial consequences to the vendor (SLA penalties). Accept means doing nothing and just monitoring. Avoid means eliminating the risk entirely, like choosing not to use cloud hosting at all.",
+    terms: ["Mitigate", "Transfer", "Accept", "Avoid", "Contingency Plan"]
+  },
+  {
+    domain: "risk",
+    scenario: "During risk analysis, the team identifies that if the project completes ahead of schedule, there's an opportunity to enter the market before a major competitor. The PM wants to actively increase the chances of this happening by adding more developers.",
+    question: "Which POSITIVE risk response strategy is the PM using?",
+    options: [
+      "Accept — take the opportunity if it happens naturally",
+      "Share — partner with another company to split the benefit",
+      "Enhance — increase the probability of the positive risk occurring",
+      "Exploit — ensure the positive risk definitely occurs"
+    ],
+    correct: 2,
+    explanation: "Enhance means taking actions to increase the probability or impact of a positive risk (opportunity). Adding developers to speed up delivery increases the PROBABILITY of finishing early. Exploit would guarantee it happens (like contracting the launch date). Share would involve a partner. Accept would be passive — hoping it happens.",
+    terms: ["Positive Risk", "Enhance", "Exploit", "Share", "Opportunity"]
+  },
+  {
+    domain: "risk",
+    scenario: "An issue arises where a critical database migration script fails in the staging environment 3 days before the production go-live. The failure corrupts test data and blocks all QA testing.",
+    question: "In the issue management process, what should happen AFTER documenting the issue?",
+    options: [
+      "Immediately deploy to production anyway and fix it in a hotfix",
+      "Conduct root cause analysis, prioritize based on severity and urgency, and develop a resolution plan",
+      "Archive the documentation and move to the next sprint",
+      "Convene a sprint retrospective to discuss lessons learned"
+    ],
+    correct: 1,
+    explanation: "Issue management follows: document → root cause analysis → prioritize (severity, impact, urgency) → resolution plan → execute contingency/workaround → escalate if needed → document outcomes. The issue is critical (blocks QA, 3 days to launch), so urgency is high and scope of impact is broad. A workaround may be needed while the root fix is developed.",
+    terms: ["Root Cause Analysis", "Issue Severity", "Urgency", "Workaround", "Issue Escalation"]
+  },
+
+  // LIFECYCLE DOMAIN
+  {
+    domain: "lifecycle",
+    scenario: "A project team has completed all deliverables for a new inventory management system. The client has accepted all features. The PM needs to formally wrap up the project.",
+    question: "Which of the following is NOT a standard closing phase activity?",
+    options: [
+      "Conducting a project closure meeting and collecting stakeholder feedback",
+      "Performing budget reconciliation and archiving documentation",
+      "Conducting a sprint planning session for the next iteration",
+      "Obtaining formal project sign-off and releasing resources"
+    ],
+    correct: 2,
+    explanation: "Sprint planning is an EXECUTION phase activity in Agile, not a closing phase activity. Closing activities include: project evaluation, validation of deliverables, closing contracts, removing access, releasing resources, project closure meeting, closeout report, collecting feedback, archiving documentation, budget reconciliation, rewards/celebration, and project sign-off.",
+    terms: ["Closing Phase", "Project Sign-off", "Budget Reconciliation", "Closeout Report", "Archiving"]
+  },
+  {
+    domain: "lifecycle",
+    scenario: "During project initiation, the sponsor has approved the project concept. The PM needs to create the foundational document that formally authorizes the project and grants them authority to use organizational resources.",
+    question: "Which document should the PM develop?",
+    options: [
+      "Work Breakdown Structure (WBS)",
+      "Project Charter",
+      "Communication Plan",
+      "Risk Register"
+    ],
+    correct: 1,
+    explanation: "The Project Charter is developed during INITIATION. It formally authorizes the project, defines objectives, preliminary scope, success criteria, and gives the PM authority over resources. The WBS, communication plan, and risk register are all PLANNING phase artifacts. The charter is the first major document created.",
+    terms: ["Project Charter", "Initiation Phase", "Project Authorization", "Scope Statement", "SMART Objectives"]
+  },
+  {
+    domain: "lifecycle",
+    scenario: "In the planning phase, the PM needs to break the project scope into manageable, assignable pieces. The client wants a new e-commerce site with user accounts, product catalog, shopping cart, payment processing, and order tracking.",
+    question: "Which planning artifact decomposes the scope into these manageable units?",
+    options: [
+      "RACI Matrix — assigns roles to each feature",
+      "Work Breakdown Structure (WBS) — hierarchical decomposition of the scope",
+      "Gantt Chart — schedules the timeline for delivery",
+      "Risk Register — catalogs risks per feature"
+    ],
+    correct: 1,
+    explanation: "The Work Breakdown Structure (WBS) is a hierarchical decomposition of the total scope into smaller, manageable units of work (work packages). Each of the five features becomes a branch, further broken down into specific tasks. The WBS is a PLANNING phase artifact that drives scheduling, resource assignment, and cost estimation.",
+    terms: ["WBS", "Work Packages", "Scope Decomposition", "Planning Phase", "Deliverables"]
+  },
+  {
+    domain: "lifecycle",
+    scenario: "During project planning, the team estimates it will cost $500,000 and take 8 months. A competitor launches a similar product. The sponsor wants to know if the project is still financially viable.",
+    question: "Which discovery/concept phase artifact quantifies whether the expected benefits justify the costs?",
+    options: [
+      "Project Charter",
+      "Gantt Chart",
+      "Return on Investment (ROI) Analysis",
+      "RACI Matrix"
+    ],
+    correct: 2,
+    explanation: "ROI Analysis is a discovery/concept phase artifact that evaluates financial viability. Formula: ROI = (Net Benefits / Costs) × 100%. If the project costs $500K but generates $1.5M in value, ROI = ($1M / $500K) × 100% = 200%. The business case uses ROI alongside NPV and payback period to justify the investment.",
+    terms: ["ROI", "Business Case", "Cost-Benefit Analysis", "Net Benefits", "Financial Viability"]
+  },
+
+  // TOOLS & CHARTS DOMAIN
+  {
+    domain: "tools",
+    scenario: "A QA team has catalogued 200 defects in the latest release. The PM needs to identify which defect categories account for the majority of issues so the team can focus their limited remediation time on the most impactful areas.",
+    question: "Which chart applies the 80/20 rule to prioritize the most significant defect categories?",
+    options: [
+      "Gantt Chart — shows defect fix timeline",
+      "Pareto Chart — displays defect categories in descending frequency with cumulative %",
+      "Scatter Diagram — correlates defect count with developer experience",
+      "Fishbone Diagram — identifies root causes of defects"
+    ],
+    correct: 1,
+    explanation: "A Pareto Chart is based on the 80/20 rule (Pareto Principle): roughly 80% of effects come from 20% of causes. It displays defect categories as bars in descending order with a cumulative percentage line. This helps the team focus on the vital few categories causing the majority of defects, rather than spreading efforts across all categories.",
+    terms: ["Pareto Chart", "80/20 Rule", "Pareto Principle", "Prioritization", "Vital Few"]
+  },
+  {
+    domain: "tools",
+    scenario: "An Agile team is in Sprint 7 of a 12-sprint project. The Scrum Master wants to show stakeholders how much work remains versus how much has been completed, and whether the team is on track to deliver all backlog items by the final sprint.",
+    question: "Which chart should the Scrum Master present?",
+    options: [
+      "Gantt Chart",
+      "Burndown Chart — shows remaining work decreasing over sprints",
+      "PERT Chart — shows optimistic/pessimistic/most likely estimates",
+      "Control Chart — monitors process variation"
+    ],
+    correct: 1,
+    explanation: "A Burndown Chart tracks remaining work (story points or tasks) over iterations. The Y-axis shows remaining work, X-axis shows sprints. An ideal burndown line slopes down to zero by the final sprint. If the actual line is above the ideal, the team is behind. A Burnup Chart shows both completed and total work. Velocity Charts track story points completed per sprint.",
+    terms: ["Burndown Chart", "Burnup Chart", "Velocity", "Story Points", "Sprint Progress"]
+  },
+  {
+    domain: "tools",
+    scenario: "A project is consistently delivering late. The PM gathers the team and wants to systematically brainstorm and categorize all potential causes — grouping them into categories like People, Process, Technology, and Environment.",
+    question: "Which tool visually organizes potential causes of a problem into categories?",
+    options: [
+      "Decision Tree — maps decision alternatives and outcomes",
+      "Fishbone (Ishikawa) Diagram — categorizes causes on branches from a central problem",
+      "Histogram — shows frequency distribution of data",
+      "Run Chart — plots data over time to spot trends"
+    ],
+    correct: 1,
+    explanation: "A Fishbone (Ishikawa) diagram has a central spine representing the problem (late deliveries), with branches for cause categories (People, Process, Equipment, Environment, etc.). Sub-causes branch off each category. It's a brainstorming and root-cause analysis tool that helps teams systematically explore WHY a problem is occurring.",
+    terms: ["Fishbone Diagram", "Ishikawa", "Root Cause Analysis", "Cause and Effect", "Categories"]
+  },
+  {
+    domain: "tools",
+    scenario: "The PM needs to determine the shortest possible project duration and identify which sequence of tasks, if delayed, would push back the entire project end date.",
+    question: "Which scheduling technique identifies this critical sequence?",
+    options: [
+      "Critical Path Analysis — the longest sequence of dependent tasks",
+      "Pareto Analysis — the 80/20 rule for prioritization",
+      "Burndown Chart — remaining work tracking",
+      "Control Chart — process variation monitoring"
+    ],
+    correct: 0,
+    explanation: "Critical Path Analysis identifies the Critical Path — the longest sequence of dependent activities that determines the minimum project duration. Any delay on a critical path task directly delays the project end date. Tasks not on the critical path have 'float' (slack time). This is essential for schedule management and knowing where zero schedule buffer exists.",
+    terms: ["Critical Path", "Float", "Slack", "Dependencies", "Schedule Duration"]
+  },
+  {
+    domain: "tools",
+    scenario: "A PM needs to link every project requirement to the specific deliverable, test case, and sign-off that fulfills it, ensuring nothing falls through the cracks across the lifecycle.",
+    question: "Which tool provides this end-to-end traceability?",
+    options: [
+      "RACI Matrix",
+      "Requirements Traceability Matrix (RTM)",
+      "Risk Register",
+      "Change Control Log"
+    ],
+    correct: 1,
+    explanation: "The Requirements Traceability Matrix (RTM) maps each requirement to its source, deliverable, test case, and acceptance criteria. It ensures that every requirement is addressed (no gaps) and that no unnecessary work is done (no gold-plating). It's used throughout the lifecycle to verify alignment between requirements and deliverables.",
+    terms: ["RTM", "Traceability", "Requirements", "Verification", "Validation"]
+  },
+
+  // GOVERNANCE & IT DOMAIN
+  {
+    domain: "governance",
+    scenario: "A healthcare project involves storing patient medical records including diagnoses, treatment plans, and insurance information. The system will be deployed across three states in the US.",
+    question: "Which regulation is MOST directly applicable to protecting this data?",
+    options: [
+      "GDPR — European data protection regulation",
+      "HIPAA — Health Insurance Portability and Accountability Act",
+      "SOX — Sarbanes-Oxley Act for financial reporting",
+      "CCPA — California Consumer Privacy Act"
+    ],
+    correct: 1,
+    explanation: "HIPAA governs the protection of Personal Health Information (PHI) in the US — medical records, diagnoses, treatment plans, and insurance data all classify as PHI. GDPR applies to EU citizens' data. SOX covers financial reporting. CCPA covers California consumer data privacy. For healthcare data in the US, HIPAA is always the primary regulatory concern.",
+    terms: ["HIPAA", "PHI", "Data Confidentiality", "Compliance", "Regulated Data"]
+  },
+  {
+    domain: "governance",
+    scenario: "An IT project team is deploying a major database upgrade. The change requires 4 hours of downtime. The system serves 10,000+ users across multiple time zones.",
+    question: "What should be included in the IT infrastructure change control process?",
+    options: [
+      "Deploy during peak hours for maximum visibility of issues",
+      "Schedule a maintenance window, notify customers, prepare a rollback plan, and run validation checks",
+      "Skip the rollback plan since the upgrade was tested in staging",
+      "Let each regional office deploy the change independently"
+    ],
+    correct: 1,
+    explanation: "IT infrastructure change control requires: defining downtime/maintenance windows (off-peak), customer notifications (advance warning), rollback plans (revert if the upgrade fails), and validation checks (verify the upgrade worked correctly). All four elements are essential — skipping any one introduces unacceptable risk for a system serving 10K+ users.",
+    terms: ["Maintenance Window", "Rollback Plan", "Validation Checks", "Customer Notification", "Change Control"]
+  },
+  {
+    domain: "governance",
+    scenario: "A company is evaluating whether to move its project management tools to the cloud or keep them on-premises. The CIO wants to understand the differences in infrastructure responsibility.",
+    question: "In an IaaS cloud model, which layer does the cloud provider manage?",
+    options: [
+      "Applications, data, and middleware only",
+      "Virtualized infrastructure — servers, storage, and networking",
+      "Everything — the customer manages nothing",
+      "Only the physical building and power supply"
+    ],
+    correct: 1,
+    explanation: "IaaS (Infrastructure as a Service) means the provider manages virtualized computing resources: servers, storage, networking. The customer still manages OS, middleware, runtime, data, and applications. Compare: PaaS — provider also manages OS/middleware/runtime. SaaS — provider manages everything; customer just uses the app. Understanding the cloud responsibility model is key for governance.",
+    terms: ["IaaS", "PaaS", "SaaS", "Cloud Models", "Shared Responsibility"]
+  },
+
+  // TEAM & RESOURCES DOMAIN
+  {
+    domain: "team",
+    scenario: "A PM is assigning responsibilities for a new feature. Sarah will do the coding, Mike (the tech lead) has final sign-off authority, Lisa in UX should be consulted for design input, and the VP of Engineering just needs status updates.",
+    question: "Using a RACI matrix, which assignment is correct?",
+    options: [
+      "Sarah=Accountable, Mike=Responsible, Lisa=Informed, VP=Consulted",
+      "Sarah=Responsible, Mike=Accountable, Lisa=Consulted, VP=Informed",
+      "Sarah=Consulted, Mike=Responsible, Lisa=Accountable, VP=Informed",
+      "Sarah=Responsible, Mike=Consulted, Lisa=Accountable, VP=Informed"
+    ],
+    correct: 1,
+    explanation: "RACI: Responsible (R) = does the work (Sarah codes it). Accountable (A) = has final authority/sign-off (Mike the tech lead). Consulted (C) = provides input before decisions (Lisa for UX). Informed (I) = kept updated on progress (VP). Key rule: only ONE person can be Accountable per task, but multiple can be Responsible, Consulted, or Informed.",
+    terms: ["RACI", "Responsible", "Accountable", "Consulted", "Informed"]
+  },
+  {
+    domain: "team",
+    scenario: "During project execution, the development team and the design team are in heated disagreement over the UI framework to use. The PM decides to bring both teams together to explore a solution that satisfies both sides' technical requirements and design vision.",
+    question: "Which conflict resolution technique is the PM using?",
+    options: [
+      "Forcing — imposing one team's choice on the other",
+      "Avoiding — postponing the decision indefinitely",
+      "Collaboration — working together to find a mutually satisfying solution",
+      "Smoothing — downplaying the disagreement and emphasizing common ground"
+    ],
+    correct: 2,
+    explanation: "Collaboration (also called problem-solving) involves both parties working together to find a win-win solution. It's the most effective long-term resolution. Forcing = one side wins (creates resentment). Smoothing = minimize the conflict (doesn't solve it). Avoiding = delay (problem persists). Compromise = each side gives up something (partial satisfaction).",
+    terms: ["Collaboration", "Forcing", "Smoothing", "Avoiding", "Compromise"]
+  },
+  {
+    domain: "team",
+    scenario: "A project team of 8 has been working together for 3 months. Initially there were conflicts about roles and working styles, but now the team has established clear norms, communication patterns, and mutual respect. Productivity has significantly increased.",
+    question: "Based on the team lifecycle model, which stage is this team in?",
+    options: [
+      "Forming — getting to know each other",
+      "Storming — conflicts and power struggles",
+      "Norming — established norms, cohesion, and collaboration",
+      "Performing — high-functioning and self-directing"
+    ],
+    correct: 2,
+    explanation: "Tuckman's team lifecycle: Forming (introductions, uncertainty) → Storming (conflict, role negotiation) → Norming (established norms, trust, cohesion) → Performing (high productivity, self-direction) → Adjourning (disbanding). The team has resolved early conflicts and established working patterns but isn't described as fully self-directing yet — that's Norming.",
+    terms: ["Forming", "Storming", "Norming", "Performing", "Adjourning"]
+  },
+  {
+    domain: "team",
+    scenario: "An organization where the project manager has full authority over all resources assigned to the project. The team reports exclusively to the PM, not to departmental managers. Resources are organized around the project, not functions.",
+    question: "Which organizational structure does this describe?",
+    options: [
+      "Functional Structure — organized by department/specialization",
+      "Matrix Structure — dual reporting to functional and project managers",
+      "Projectized Structure — organized around projects with full PM authority",
+      "Flat Structure — no management hierarchy"
+    ],
+    correct: 2,
+    explanation: "In a Projectized Structure, the PM has full authority over dedicated resources. In a Functional Structure, employees are grouped by specialty (marketing, finance, IT) and the PM has limited authority. In a Matrix Structure, team members report to both a functional manager AND a project manager — this can cause power struggles but allows resource sharing.",
+    terms: ["Projectized", "Functional", "Matrix", "Organizational Structure", "Authority"]
+  },
+
+  // MORE SCENARIO VARIETY
+  {
+    domain: "lifecycle",
+    scenario: "During execution, the PM discovers that actual costs are $50,000 over the planned budget, and the project is 2 weeks behind schedule based on the baseline plan.",
+    question: "Which metrics represent these variances?",
+    options: [
+      "ROI (Return on Investment) and NPV (Net Present Value)",
+      "Cost Variance (CV) is negative and Schedule Variance (SV) is negative",
+      "KPIs and OKRs indicate positive performance",
+      "The burndown chart shows the team is ahead of schedule"
+    ],
+    correct: 1,
+    explanation: "Cost Variance (CV) = Earned Value - Actual Cost. If you've spent more than planned, CV is negative. Schedule Variance (SV) = Earned Value - Planned Value. If you're behind schedule, SV is negative. Both being negative means the project is over budget AND behind schedule — a common exam scenario requiring Earned Value Management knowledge.",
+    terms: ["Cost Variance", "Schedule Variance", "Earned Value", "Over Budget", "Behind Schedule"]
+  },
+  {
+    domain: "risk",
+    scenario: "A construction company partners with an insurance provider to cover potential earthquake damage to a new data center being built in a seismic zone. If an earthquake causes damage, the insurance company bears the financial loss.",
+    question: "Which risk response strategy is being used?",
+    options: [
+      "Avoid — building in a different, non-seismic location",
+      "Mitigate — reinforcing the building's foundation",
+      "Transfer — shifting the financial impact to the insurance company",
+      "Accept — acknowledging the risk without any action"
+    ],
+    correct: 2,
+    explanation: "Transfer shifts the financial consequences of a risk to a third party — typically through insurance, performance bonds, or warranties. The risk (earthquake) still exists, but the financial IMPACT is borne by the insurer. Avoid would mean not building there at all. Mitigate would mean earthquake-proofing the structure. Accept would mean doing nothing about it.",
+    terms: ["Risk Transfer", "Insurance", "Third Party", "Financial Impact", "Negative Risk"]
+  },
+  {
+    domain: "tools",
+    scenario: "A PM is estimating project duration using three estimates per task: an optimistic time (best case), a pessimistic time (worst case), and a most likely time. These are combined to calculate the expected duration for the overall project.",
+    question: "Which scheduling tool uses this three-point estimation technique?",
+    options: [
+      "Gantt Chart",
+      "PERT Chart (Program Evaluation Review Technique)",
+      "Kanban Board",
+      "Milestone Chart"
+    ],
+    correct: 1,
+    explanation: "PERT uses three estimates: Optimistic (O), Pessimistic (P), and Most Likely (M). The expected time = (O + 4M + P) / 6. This weighted average accounts for uncertainty in task durations. A Gantt chart shows schedule as bars over time. A milestone chart shows key dates. PERT is specifically designed for uncertain estimates and critical path calculation.",
+    terms: ["PERT", "Three-Point Estimate", "Optimistic", "Pessimistic", "Most Likely"]
+  },
+  {
+    domain: "methodology",
+    scenario: "In a Scrum team, the development team has completed their sprint work. They need to show stakeholders what was built during the sprint and gather feedback. After that, the team wants to reflect on their own processes to identify improvements.",
+    question: "Which two Scrum events accomplish these goals, in order?",
+    options: [
+      "Sprint Planning → Daily Stand-up",
+      "Sprint Review (demo + feedback) → Sprint Retrospective (process improvement)",
+      "Sprint Retrospective → Sprint Planning",
+      "Daily Stand-up → Sprint Review"
+    ],
+    correct: 1,
+    explanation: "Sprint Review: the team demonstrates completed work to stakeholders and gathers feedback on the product. Sprint Retrospective: the team reflects on its own processes — what went well, what didn't, and what to improve. Review = WHAT was built (product). Retrospective = HOW we worked (process). Both happen at the end of every sprint.",
+    terms: ["Sprint Review", "Sprint Retrospective", "Demo", "Feedback", "Continuous Improvement"]
+  },
+  {
+    domain: "lifecycle",
+    scenario: "A project's original baseline was $200K budget and 6-month timeline. After a major regulatory change requires a complete redesign of the compliance module, the PM and sponsor agree the original baseline is no longer meaningful.",
+    question: "Should the PM revise the baseline or rebaseline?",
+    options: [
+      "Revise the baseline — make minor adjustments to accommodate the change",
+      "Rebaseline — completely reset the project baseline due to the fundamental scope change",
+      "Do nothing — the original baseline should never change",
+      "Cancel the project and start a new one"
+    ],
+    correct: 1,
+    explanation: "Rebaseline means completely resetting the project baseline when the original is no longer meaningful due to fundamental changes. Revise baseline = minor adjustments for normal changes. A regulatory-mandated complete redesign is a fundamental scope change, making the old baseline invalid. The new baseline becomes the reference point for all future variance measurements.",
+    terms: ["Rebaseline", "Revise Baseline", "Scope Change", "Baseline", "Variance Measurement"]
+  },
+  {
+    domain: "team",
+    scenario: "A PM needs to procure a custom CRM solution. The requirements are well-defined and unlikely to change. The organization wants cost predictability with no surprises.",
+    question: "Which contract type provides the most cost predictability?",
+    options: [
+      "Time and Materials (T&M) — pay for actual hours and materials used",
+      "Cost Plus Fixed Fee (CPFF) — reimburse costs plus a fixed profit",
+      "Fixed Price (FP) — predetermined price for the entire deliverable",
+      "Cost Plus Incentive Fee (CPIF) — costs plus performance bonuses"
+    ],
+    correct: 2,
+    explanation: "Fixed Price contracts provide maximum cost predictability — the vendor agrees to deliver for a set price regardless of actual costs. The risk is on the vendor. T&M has least predictability (pay as you go). Cost Plus reimburses actual costs + fee (risk on buyer). FP works best when requirements are well-defined and stable, exactly matching this scenario.",
+    terms: ["Fixed Price", "T&M", "Cost Plus", "Contract Types", "Risk Allocation"]
+  },
+  {
+    domain: "governance",
+    scenario: "A European user requests that all of their personal data collected by the project's web application be permanently deleted. The application stores names, email addresses, and browsing behavior data.",
+    question: "Which regulation grants this user the 'right to erasure' (right to be forgotten)?",
+    options: [
+      "HIPAA — for health information protection",
+      "SOX — for financial reporting integrity",
+      "GDPR — General Data Protection Regulation",
+      "CCPA — California Consumer Privacy Act"
+    ],
+    correct: 2,
+    explanation: "GDPR (General Data Protection Regulation) applies to EU citizens' personal data and explicitly grants the 'right to erasure' — individuals can request that organizations delete their personal data. It also requires consent for data collection, breach notifications within 72 hours, and data protection officers. CCPA has similar rights but is California-specific.",
+    terms: ["GDPR", "Right to Erasure", "PII", "Data Protection", "Consent"]
+  },
+  {
+    domain: "tools",
+    scenario: "A manufacturing process produces widgets. The PM needs to determine if the process is stable and predictable, or if special variations are occurring that need investigation. They have 30 days of production data.",
+    question: "Which chart monitors process variation with upper and lower control limits?",
+    options: [
+      "Run Chart — shows data points over time",
+      "Control Chart — monitors variation within upper/lower control limits",
+      "Histogram — shows frequency distribution",
+      "Scatter Diagram — shows correlation between two variables"
+    ],
+    correct: 1,
+    explanation: "A Control Chart plots data over time with a center line (mean) and Upper/Lower Control Limits (UCL/LCL). Points within limits = common cause variation (normal). Points outside limits = special cause variation (needs investigation). Control charts distinguish between inherent process variation and abnormal spikes requiring action.",
+    terms: ["Control Chart", "UCL", "LCL", "Common Cause", "Special Cause Variation"]
+  },
+  {
+    domain: "lifecycle",
+    scenario: "During execution phase, the PM needs to prepare the organization for the new system going live. End users need training, processes need to be documented, and a go-live strategy with support channels must be established.",
+    question: "Which plan covers these activities?",
+    options: [
+      "Communication Plan",
+      "Risk Management Plan",
+      "Transition Plan / Release Plan",
+      "Quality Assurance Plan"
+    ],
+    correct: 2,
+    explanation: "The Transition/Release Plan covers everything needed to move from development to production use: operational training for end users, go-live strategy, operational handoff procedures, support channels, and considerations for both internal and external audiences. It's developed during planning and executed during the execution/closing phases.",
+    terms: ["Transition Plan", "Release Plan", "Go-Live", "Operational Handoff", "Training"]
+  },
+  {
+    domain: "risk",
+    scenario: "The project team identifies that a new technology partner may provide breakthrough capabilities that could enhance the product significantly. The team decides to jointly develop the feature with the partner, sharing both the effort and the potential upside.",
+    question: "Which positive risk response strategy is this?",
+    options: [
+      "Enhance — increase the probability of the opportunity",
+      "Accept — take the benefit if it occurs naturally",
+      "Share — collaborate with a partner to distribute the opportunity",
+      "Exploit — guarantee the opportunity is realized"
+    ],
+    correct: 2,
+    explanation: "Share means collaborating with a third party to distribute both the effort and benefits of a positive risk. Joint development partnerships, profit-sharing agreements, and joint ventures are all examples of sharing positive risk. Enhance would increase probability without a partner. Exploit would guarantee the outcome. Accept would be passive.",
+    terms: ["Share", "Positive Risk", "Partnership", "Joint Venture", "Opportunity Response"]
+  },
+  {
+    domain: "methodology",
+    scenario: "A project follows a methodology where the project is divided into management stages, each requiring approval from the Project Board before proceeding. There are seven defined principles, seven themes (like business case, risk, and quality), and seven processes. The focus is on business justification throughout.",
+    question: "Which methodology is described?",
+    options: [
+      "Scrum — iterative sprints with Product Owner",
+      "PRINCE2 — 7 principles, 7 themes, 7 processes, stage-gate management",
+      "SAFe — Agile Release Trains and Program Increments",
+      "Waterfall — sequential phases without iteration"
+    ],
+    correct: 1,
+    explanation: "PRINCE2 (Projects IN Controlled Environments) is defined by its structure of 7 principles, 7 themes, and 7 processes. It divides projects into management stages with the Project Board providing approval at each stage gate. Key distinguishing features: continued business justification, defined roles (project board, project manager, team manager), and product-based planning.",
+    terms: ["PRINCE2", "Principles", "Themes", "Processes", "Project Board", "Business Justification"]
+  },
+  {
+    domain: "lifecycle",
+    scenario: "Before investing $2 million in a digital transformation initiative, the executive team needs to see a document comparing the current state of operations to the desired future state, outlining costs, benefits, risks, and alignment with the company's strategic goals.",
+    question: "Which artifact serves this purpose?",
+    options: [
+      "Project Charter",
+      "Business Case",
+      "Work Breakdown Structure",
+      "RACI Matrix"
+    ],
+    correct: 1,
+    explanation: "The Business Case is a discovery/concept phase artifact that justifies project investment. It includes: current state vs. future state analysis, cost-benefit analysis, ROI projections, risk assessment, strategic alignment, and stakeholder analysis. It answers WHY the project should be done and whether the investment is worthwhile before the project is formally chartered.",
+    terms: ["Business Case", "Current State", "Future State", "Strategic Alignment", "Cost-Benefit"]
+  },
+  {
+    domain: "team",
+    scenario: "The project requires specialized AI/ML expertise that doesn't exist within the organization. The PM considers different ways to acquire this capability.",
+    question: "If the PM hires a consulting firm to provide AI/ML services on a per-project basis, which procurement method is being used?",
+    options: [
+      "Build — develop the capability internally",
+      "Buy — purchase the service from an external provider",
+      "Lease — rent the capability for a limited time",
+      "Subscription — pay-as-you-go cloud service"
+    ],
+    correct: 1,
+    explanation: "Buy means purchasing goods or services from external vendors when it's not practical to develop internally. Build = create internally (hire and train your own AI team). Lease = rent for a specified period (equipment rentals). Subscription/pay-as-you-go = ongoing service model (like SaaS). Hiring a consulting firm for the service is a Buy decision.",
+    terms: ["Buy", "Build", "Lease", "Subscription", "Make-or-Buy", "Procurement"]
+  },
+  {
+    domain: "tools",
+    scenario: "A PM wants to understand if there's a correlation between the number of code reviews per sprint and the number of bugs found in production. They collect data from the last 20 sprints showing both metrics.",
+    question: "Which chart plots two variables against each other to reveal correlation?",
+    options: [
+      "Histogram — shows frequency distribution",
+      "Pareto Chart — ranks categories by frequency",
+      "Scatter Diagram — plots two variables to show correlation",
+      "Burndown Chart — shows remaining work"
+    ],
+    correct: 2,
+    explanation: "A Scatter Diagram (scatter plot) plots two variables on X and Y axes to reveal correlation patterns. Positive correlation: both increase together. Negative correlation: one increases as the other decreases (more reviews = fewer bugs would show negative correlation). No correlation: random scatter. It helps PMs identify cause-and-effect relationships between metrics.",
+    terms: ["Scatter Diagram", "Correlation", "Positive", "Negative", "Variables"]
+  },
+  {
+    domain: "lifecycle",
+    scenario: "During planning, the PM creates a document defining the project schedule, scope, budget, quality standards, risk strategies, communication protocols, and resource allocations — along with baselines and milestones to track progress.",
+    question: "What is this comprehensive document called?",
+    options: [
+      "Project Charter",
+      "Business Case",
+      "Project Management Plan",
+      "Statement of Work"
+    ],
+    correct: 2,
+    explanation: "The Project Management Plan (PMP) consolidates ALL planning elements into one comprehensive document. It includes scope, schedule, budget, quality plan, risk management, communication plan, resource allocations, baselines, milestones, and the MVP definition. It's the execution roadmap — everything the team needs to deliver the project. Created during planning, executed during execution.",
+    terms: ["Project Management Plan", "Baselines", "Milestones", "MVP", "Comprehensive Plan"]
+  },
+  {
+    domain: "governance",
+    scenario: "A project team member needs to work remotely and access sensitive project files stored on the internal network. The security policy requires an extra layer of authentication beyond just a password.",
+    question: "Which security measure adds this extra layer?",
+    options: [
+      "Data classification — labeling files by sensitivity",
+      "Background screening — vetting the employee",
+      "Multi-Factor Authentication (MFA) — requiring multiple forms of identification",
+      "Need-to-know basis — restricting access to essential personnel"
+    ],
+    correct: 2,
+    explanation: "Multi-Factor Authentication (MFA) requires two or more forms of identification: something you know (password), something you have (phone/token), something you are (biometrics). For remote access, MFA adds a critical layer beyond passwords alone. Combined with VPN for secure connection, MFA is essential for digital security in remote work scenarios.",
+    terms: ["MFA", "Multi-Factor Authentication", "Remote Access", "VPN", "Digital Security"]
+  },
+  {
+    domain: "methodology",
+    scenario: "A project uses a CI/CD pipeline where code changes trigger automated builds and tests. If all tests pass, the code is automatically deployed to staging. After manual approval, it's deployed to production. The team treats infrastructure configuration as version-controlled code files.",
+    question: "Which two practices are described here?",
+    options: [
+      "Waterfall phases and PRINCE2 stage gates",
+      "CI/CD pipeline and Infrastructure as Code (IaC)",
+      "Kanban WIP limits and Scrum sprints",
+      "PERT estimation and critical path analysis"
+    ],
+    correct: 1,
+    explanation: "CI/CD: Continuous Integration (automated build/test on every commit) + Continuous Delivery/Deployment (automated deployment to staging/production). Infrastructure as Code (IaC): managing servers, networks, and databases through version-controlled code files rather than manual configuration. Both are core DevOps practices enabling rapid, reliable, repeatable deployments.",
+    terms: ["CI/CD", "Infrastructure as Code", "DevOps", "Automated Testing", "Pipeline"]
+  },
+  {
+    domain: "lifecycle",
+    scenario: "At the end of a sprint, the Scrum team wants to assess whether the product increment actually meets user expectations and needs — not just that it was built to spec.",
+    question: "Is this verification or validation?",
+    options: [
+      "Verification — confirming the product was built correctly according to specifications",
+      "Validation — confirming the product meets the user's actual needs and expectations",
+      "Quality Audit — checking compliance with standards",
+      "Acceptance Testing — formal sign-off from the sponsor"
+    ],
+    correct: 1,
+    explanation: "Verification: 'Did we build the product RIGHT?' (meets specifications). Validation: 'Did we build the RIGHT product?' (meets user needs). The scenario describes validation — does the product actually solve the user's problem and meet their expectations? Verification would be checking the code against the design spec. Both are essential quality management activities.",
+    terms: ["Verification", "Validation", "Quality Management", "User Needs", "Specifications"]
+  },
+  {
+    domain: "risk",
+    scenario: "During risk identification, the team catalogs 45 risks. For each risk, they record: a description, likelihood rating (1-5), impact rating (1-5), risk owner, proposed response strategy, and current status. This is maintained throughout the project.",
+    question: "What is this document called?",
+    options: [
+      "Risk Report — summarizes exposure for stakeholders",
+      "Risk Register — comprehensive catalog of all identified risks",
+      "Issue Log — tracks actual problems that have occurred",
+      "Change Control Log — tracks change requests"
+    ],
+    correct: 1,
+    explanation: "The Risk Register is the comprehensive, living document that catalogs ALL identified risks with their likelihood, impact, owner, response strategy, and status. It's continuously updated throughout the project. A Risk Report is a summary for stakeholders. An Issue Log tracks problems that have already occurred (risks that materialized). The Change Log tracks scope/schedule changes.",
+    terms: ["Risk Register", "Risk Report", "Issue Log", "Change Log", "Likelihood", "Impact"]
+  },
+  {
+    domain: "team",
+    scenario: "A PM's project team includes employees from the marketing department who contribute 25% of their time to the project while still reporting to and performing duties for the marketing director. The PM and the marketing director sometimes disagree on resource priorities.",
+    question: "Which organizational structure creates this dual-reporting dynamic?",
+    options: [
+      "Functional Structure",
+      "Projectized Structure",
+      "Matrix Structure",
+      "Flat Structure"
+    ],
+    correct: 2,
+    explanation: "A Matrix Structure means team members report to BOTH a functional manager (marketing director) and a project manager. This enables resource sharing across projects but creates potential conflicts when managers disagree on priorities. The PM has shared (not full) authority. In a Projectized structure, the PM would have full authority. In Functional, the department manager has authority.",
+    terms: ["Matrix Structure", "Dual Reporting", "Shared Authority", "Resource Conflict", "Functional Manager"]
+  },
+  {
+    domain: "lifecycle",
+    scenario: "The PM needs to formally solicit detailed proposals from vendors for building a custom warehouse management system. The document should include project requirements, scope, evaluation criteria, and terms.",
+    question: "Which exploratory/solicitation document should the PM issue?",
+    options: [
+      "RFI (Request for Information) — gather general capability information",
+      "RFQ (Request for Quote) — get price quotes for standard items",
+      "RFP (Request for Proposal) — solicit detailed proposals with evaluation criteria",
+      "RFB (Request for Bid) — get bids for well-defined specifications"
+    ],
+    correct: 2,
+    explanation: "RFP (Request for Proposal) is for complex procurements where you need detailed proposals evaluated against criteria. RFI = gathering preliminary information about what vendors can do. RFQ = getting price quotes for standardized/commodity items. RFB = getting competitive bids when specs are precisely defined. For a custom system needing evaluation of approach, RFP is correct.",
+    terms: ["RFP", "RFI", "RFQ", "RFB", "Procurement", "Vendor Selection"]
+  },
+  {
+    domain: "tools",
+    scenario: "A PM needs to create a visual representation of the project schedule showing task durations as horizontal bars across a timeline, with dependencies between tasks clearly visible.",
+    question: "Which chart should the PM use?",
+    options: [
+      "PERT Chart — network diagram with three-point estimates",
+      "Gantt Chart — bar chart showing task durations against a timeline",
+      "Milestone Chart — shows key events and dates only",
+      "Burndown Chart — shows remaining work decreasing over time"
+    ],
+    correct: 1,
+    explanation: "A Gantt Chart displays tasks as horizontal bars along a timeline. Each bar's length represents the task's duration, and dependencies are shown as connecting lines between bars. It's the most widely used project scheduling tool — easy to read, shows progress, and highlights overlapping activities. PERT focuses on estimation. Milestones show only key dates without durations.",
+    terms: ["Gantt Chart", "Timeline", "Task Duration", "Dependencies", "Schedule Visualization"]
+  },
+  {
+    domain: "governance",
+    scenario: "An organization's project involves handling European Union citizens' data AND California residents' data, while also processing payment card information.",
+    question: "The PM must ensure compliance with which regulations?",
+    options: [
+      "Only HIPAA",
+      "GDPR for EU data and CCPA for California data (plus PCI DSS for payment cards)",
+      "Only SOX for financial controls",
+      "Only the organization's internal policies"
+    ],
+    correct: 1,
+    explanation: "Multiple regulations can apply simultaneously: GDPR covers EU citizens' personal data, CCPA covers California residents' consumer data, and PCI DSS (Payment Card Industry Data Security Standard) covers payment card handling. PMs must understand that compliance is cumulative — you must satisfy ALL applicable regulations, not just one.",
+    terms: ["GDPR", "CCPA", "PCI DSS", "Compliance", "Multi-Jurisdictional"]
+  }
+];
+
+// ==================== GAME STATE ====================
+let state = {
+  screen: 'home',
+  mode: 'scenario',
+  domain: 'all',
+  xp: parseInt(localStorage.getItem('pplus_xp') || '0'),
+  streak: 0,
+  level: 1,
+  currentQ: 0,
+  questions: [],
+  answers: [],
+  timer: null,
+  timeLeft: 0,
+  bossLives: 3
+};
+
+function save() {
+  localStorage.setItem('pplus_xp', state.xp);
+}
+
+function updateHeader() {
+  document.getElementById('totalXP').textContent = state.xp + ' XP';
+  document.getElementById('streakCount').textContent = state.streak;
+  state.level = Math.floor(state.xp / 200) + 1;
+  document.getElementById('levelDisplay').textContent = 'Lv ' + state.level;
+}
+
+function showXPPopup(amount, bonus) {
+  const el = document.createElement('div');
+  el.className = 'xp-popup';
+  el.textContent = '+' + amount + ' XP' + (bonus ? ' ' + bonus : '');
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 2000);
+}
+
+function setDomain(chip) {
+  document.querySelectorAll('.domain-chip').forEach(c => c.classList.remove('active'));
+  chip.classList.add('active');
+  state.domain = chip.dataset.domain;
+}
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+// ==================== START GAME ====================
+function startGame(mode) {
+  state.mode = mode;
+  state.currentQ = 0;
+  state.answers = [];
+  state.streak = 0;
+  state.bossLives = 3;
+
+  let pool = [...QUESTIONS];
+  if (state.domain !== 'all') {
+    pool = pool.filter(q => q.domain === state.domain);
+  }
+
+  // Shuffle
+  pool.sort(() => Math.random() - 0.5);
+
+  if (mode === 'scenario') state.questions = pool.slice(0, 10);
+  else if (mode === 'rapid') state.questions = pool.slice(0, 15);
+  else if (mode === 'boss') state.questions = pool.filter(q => q.explanation.length > 200).slice(0, 5);
+
+  if (state.questions.length < 3) {
+    state.questions = [...QUESTIONS].sort(() => Math.random() - 0.5).slice(0, mode === 'boss' ? 5 : 10);
+  }
+
+  showScreen('gameScreen');
+  renderQuestion();
+}
+
+// ==================== RENDER QUESTION ====================
+function renderQuestion() {
+  const q = state.questions[state.currentQ];
+  const total = state.questions.length;
+
+  document.getElementById('progressFill').style.width = ((state.currentQ / total) * 100) + '%';
+  document.getElementById('qNumber').textContent = `Question ${state.currentQ + 1} of ${total}`;
+
+  const domainLabels = {
+    methodology: '⚙️ Methodology',
+    risk: '⚠️ Risk & Change',
+    lifecycle: '📋 Life Cycle',
+    tools: '📊 Tools & Charts',
+    governance: '🛡️ IT & Governance',
+    team: '👥 Team & Resources'
+  };
+  document.getElementById('qDomain').textContent = domainLabels[q.domain] || q.domain;
+
+  document.getElementById('scenarioText').textContent = q.scenario;
+  document.getElementById('scenarioQuestion').textContent = q.question;
+  document.getElementById('explanationArea').innerHTML = '';
+  document.getElementById('nextBtn').style.display = 'none';
+
+  const letters = ['A', 'B', 'C', 'D'];
+  document.getElementById('optionsList').innerHTML = q.options.map((opt, i) =>
+    `<button class="option-btn" onclick="selectAnswer(${i})">
+      <span class="option-letter">${letters[i]}</span>
+      <span>${opt}</span>
+    </button>`
+  ).join('');
+
+  // Timer for rapid mode
+  const timerEl = document.getElementById('qTimer');
+  if (state.mode === 'rapid') {
+    state.timeLeft = 20;
+    timerEl.textContent = '⏱ 20s';
+    clearInterval(state.timer);
+    state.timer = setInterval(() => {
+      state.timeLeft--;
+      timerEl.textContent = '⏱ ' + state.timeLeft + 's';
+      if (state.timeLeft <= 5) timerEl.style.color = 'var(--accent3)';
+      else timerEl.style.color = 'var(--accent4)';
+      if (state.timeLeft <= 0) {
+        clearInterval(state.timer);
+        selectAnswer(-1); // time out
+      }
+    }, 1000);
+  } else {
+    timerEl.textContent = state.mode === 'boss' ? `❤️ ${'♥'.repeat(state.bossLives)}` : '';
+  }
+}
+
+// ==================== SELECT ANSWER ====================
+function selectAnswer(idx) {
+  clearInterval(state.timer);
+  const q = state.questions[state.currentQ];
+  const isCorrect = idx === q.correct;
+  const buttons = document.querySelectorAll('.option-btn');
+
+  buttons.forEach((btn, i) => {
+    btn.classList.add('disabled');
+    if (i === q.correct) btn.classList.add('correct');
+    if (i === idx && !isCorrect) btn.classList.add('wrong');
+  });
+
+  // XP
+  let xpGain = 0;
+  let bonus = '';
+  if (isCorrect) {
+    state.streak++;
+    xpGain = state.mode === 'boss' ? 40 : state.mode === 'rapid' ? 15 : 20;
+    if (state.streak >= 3) {
+      xpGain += 10;
+      bonus = `(🔥×${state.streak})`;
+      document.getElementById('streakIcon').innerHTML = '<span class="streak-fire">🔥</span>';
+    }
+    state.xp += xpGain;
+    showXPPopup(xpGain, bonus);
+  } else {
+    state.streak = 0;
+    if (state.mode === 'boss') {
+      state.bossLives--;
+      document.getElementById('qTimer').textContent = `❤️ ${'♥'.repeat(Math.max(0, state.bossLives))}`;
+    }
+  }
+
+  state.answers.push({ question: state.currentQ, correct: isCorrect, domain: q.domain });
+  save();
+  updateHeader();
+
+  // Explanation
+  const termsHTML = q.terms.map(t => `<span class="key-term">${t}</span>`).join(' ');
+  document.getElementById('explanationArea').innerHTML = `
+    <div class="explanation-box">
+      <h4>${isCorrect ? '✅ Correct!' : idx === -1 ? '⏱ Time\'s up!' : '❌ Not quite.'}</h4>
+      <p>${q.explanation}</p>
+      <div style="margin-top:12px">Key Terms: ${termsHTML}</div>
+    </div>`;
+
+  // Boss mode game over check
+  if (state.mode === 'boss' && state.bossLives <= 0) {
+    document.getElementById('nextBtn').textContent = 'Game Over — See Results';
+    document.getElementById('nextBtn').style.display = 'block';
+    document.getElementById('nextBtn').onclick = showResults;
+    return;
+  }
+
+  document.getElementById('nextBtn').style.display = 'block';
+  if (state.currentQ >= state.questions.length - 1) {
+    document.getElementById('nextBtn').textContent = 'See Results →';
+    document.getElementById('nextBtn').onclick = showResults;
+  } else {
+    document.getElementById('nextBtn').textContent = 'Next Question →';
+    document.getElementById('nextBtn').onclick = nextQuestion;
+  }
+}
+
+function nextQuestion() {
+  state.currentQ++;
+  renderQuestion();
+}
+
+// ==================== RESULTS ====================
+function showResults() {
+  showScreen('resultsScreen');
+  const correct = state.answers.filter(a => a.correct).length;
+  const total = state.answers.length;
+  const pct = Math.round((correct / total) * 100);
+
+  // Weak areas
+  const domainStats = {};
+  state.answers.forEach(a => {
+    if (!domainStats[a.domain]) domainStats[a.domain] = { correct: 0, total: 0 };
+    domainStats[a.domain].total++;
+    if (a.correct) domainStats[a.domain].correct++;
+  });
+
+  const weakAreas = Object.entries(domainStats)
+    .map(([d, s]) => ({ domain: d, pct: Math.round((s.correct / s.total) * 100), correct: s.correct, total: s.total }))
+    .filter(a => a.pct < 100)
+    .sort((a, b) => a.pct - b.pct);
+
+  const domainNames = {
+    methodology: 'Methodologies',
+    risk: 'Risk & Change',
+    lifecycle: 'Life Cycle',
+    tools: 'Tools & Charts',
+    governance: 'IT & Governance',
+    team: 'Team & Resources'
+  };
+
+  let grade = pct >= 90 ? 'Project Commander' : pct >= 70 ? 'Solid Foundation' : pct >= 50 ? 'Getting There' : 'Keep Studying';
+  let msg = pct >= 90 ? 'You\'re exam-ready. These scenarios won\'t phase you.' :
+            pct >= 70 ? 'Good understanding. Focus on the weak areas below to level up.' :
+            pct >= 50 ? 'You know the basics but need deeper scenario practice.' :
+            'Review the study guide and focus on understanding WHEN to apply each concept.';
+
+  let weakHTML = '';
+  if (weakAreas.length > 0) {
+    weakHTML = `<div class="weak-areas">
+      <h3>📍 Focus Areas</h3>
+      ${weakAreas.map(a => `<div class="weak-item">
+        <span>${domainNames[a.domain] || a.domain}</span>
+        <span style="color:${a.pct >= 50 ? 'var(--accent4)' : 'var(--accent3)'}">${a.correct}/${a.total} (${a.pct}%)</span>
+      </div>`).join('')}
+    </div>`;
+  }
+
+  document.getElementById('resultsContent').innerHTML = `
+    <div class="results-circle">
+      <div class="results-score">${pct}%</div>
+      <div class="results-label">SCORE</div>
+    </div>
+    <h2>${grade}</h2>
+    <p>${msg}</p>
+    <div class="results-stats">
+      <div class="result-stat">
+        <div class="result-stat-val" style="color:var(--correct)">${correct}</div>
+        <div class="result-stat-label">Correct</div>
+      </div>
+      <div class="result-stat">
+        <div class="result-stat-val" style="color:var(--accent3)">${total - correct}</div>
+        <div class="result-stat-label">Missed</div>
+      </div>
+      <div class="result-stat">
+        <div class="result-stat-val" style="color:var(--accent4)">${state.xp}</div>
+        <div class="result-stat-label">Total XP</div>
+      </div>
+    </div>
+    ${weakHTML}
+    <div class="btn-row">
+      <button class="btn-primary" onclick="showScreen('homeScreen')">Play Again</button>
+      <button class="btn-secondary" onclick="reviewMissed()">Review Missed</button>
+    </div>`;
+}
+
+function reviewMissed() {
+  const missed = state.answers.filter(a => !a.correct);
+  if (missed.length === 0) { alert('You got them all right!'); return; }
+
+  state.questions = missed.map(m => QUESTIONS.find((q, i) => {
+    return state.questions[m.question] === q;
+  }) || state.questions[m.question]).filter(Boolean);
+
+  if (state.questions.length === 0) { showScreen('homeScreen'); return; }
+  state.currentQ = 0;
+  state.answers = [];
+  state.mode = 'scenario';
+  showScreen('gameScreen');
+  renderQuestion();
+}
+
+// Init
+updateHeader();
+</script>
+</body>
+</html>
